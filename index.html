@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HR — Employee Offboarding Tracker</title>
+  <meta name="description" content="Track employee exits, departmental clearances and final pay in one place." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ================= Header ================= -->
+  <header class="app-header">
+    <div class="container header-inner">
+      <div>
+        <p class="eyebrow">HR · Human Resources</p>
+        <h1>Employee Offboarding Tracker</h1>
+        <p class="subtitle">Track every exit from handover to final pay — no clearance step missed.</p>
+      </div>
+      <button type="button" id="loadSampleBtn" class="btn btn-ghost" title="Adds two clearly labelled sample records so you can try the tracker">
+        Load sample data (demo)
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ================= Dashboard ================= -->
+    <section aria-labelledby="dashboardHeading">
+      <h2 id="dashboardHeading" class="section-heading">Dashboard</h2>
+      <div class="dashboard-grid">
+        <article class="stat-card">
+          <p class="stat-label">Total exits</p>
+          <p class="stat-value" id="statTotal">0</p>
+          <p class="stat-note">All employees being offboarded</p>
+        </article>
+        <article class="stat-card">
+          <p class="stat-label">Fully cleared</p>
+          <p class="stat-value" id="statCleared">0</p>
+          <p class="stat-note">All 6 clearances done</p>
+        </article>
+        <article class="stat-card">
+          <p class="stat-label">Overdue</p>
+          <p class="stat-value stat-value-danger" id="statOverdue">0</p>
+          <p class="stat-note">Last working day passed, not yet closed</p>
+        </article>
+        <article class="stat-card stat-card-money">
+          <p class="stat-label">Total final pay</p>
+          <p class="stat-value" id="statFinalPay">₦0</p>
+          <p class="stat-note">Sum of final-pay amounts entered</p>
+        </article>
+      </div>
+    </section>
+
+    <div class="layout">
+      <!-- ================= Add / Edit employee ================= -->
+      <section class="panel form-panel" aria-labelledby="formHeading">
+        <h2 id="formHeading">Add employee</h2>
+        <p class="panel-note" id="formNote">Fields marked <span class="required">*</span> are required. Yellow fields are editable.</p>
+
+        <form id="employeeForm" novalidate>
+          <input type="hidden" id="editingId" value="" />
+
+          <div class="field">
+            <label for="empName">Employee name <span class="required" aria-hidden="true">*</span></label>
+            <input class="editable" type="text" id="empName" name="empName"
+                   placeholder="e.g. Adaeze Okafor" autocomplete="name" required />
+          </div>
+
+          <div class="field">
+            <label for="empDepartment">Department <span class="required" aria-hidden="true">*</span></label>
+            <input class="editable" type="text" id="empDepartment" name="empDepartment"
+                   placeholder="e.g. Operations" list="departmentSuggestions" required />
+            <datalist id="departmentSuggestions">
+              <option value="Human Resources"></option>
+              <option value="Finance"></option>
+              <option value="IT"></option>
+              <option value="Admin"></option>
+              <option value="Operations"></option>
+              <option value="Sales"></option>
+              <option value="Marketing"></option>
+              <option value="Customer Support"></option>
+              <option value="Engineering"></option>
+              <option value="Product"></option>
+            </datalist>
+          </div>
+
+          <div class="field">
+            <label for="empExitType">Exit type <span class="required" aria-hidden="true">*</span></label>
+            <select class="editable" id="empExitType" name="empExitType" required>
+              <option value="">Select exit type…</option>
+              <option value="Resignation">Resignation</option>
+              <option value="Termination">Termination</option>
+              <option value="End of Contract">End of Contract</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="empLastDay">Last working day <span class="required" aria-hidden="true">*</span></label>
+            <input class="editable" type="date" id="empLastDay" name="empLastDay" required />
+          </div>
+
+          <p class="form-error" id="formError" role="alert" hidden></p>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="submitBtn">Add employee</button>
+            <button type="button" class="btn btn-secondary" id="cancelEditBtn" hidden>Cancel edit</button>
+          </div>
+        </form>
+
+        <div class="how-it-works">
+          <h3>How status works</h3>
+          <ol>
+            <li><strong>Not Started</strong> — no clearance done yet.</li>
+            <li><strong>In Progress</strong> — some clearances done.</li>
+            <li><strong>Ready for Final Pay</strong> — all 6 clearances done.</li>
+            <li><strong>Closed</strong> — all 6 done, plus final-pay amount and pay date entered.</li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ================= Employee list ================= -->
+      <section class="panel list-panel" aria-labelledby="listHeading">
+        <div class="list-header">
+          <h2 id="listHeading">Employees</h2>
+          <p class="panel-note" id="resultCount" aria-live="polite"></p>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters" role="search">
+          <div class="field">
+            <label for="searchInput">Search by name</label>
+            <input class="editable" type="search" id="searchInput" placeholder="Type a name…" />
+          </div>
+          <div class="field">
+            <label for="statusFilter">Filter by status</label>
+            <select class="editable" id="statusFilter">
+              <option value="All">All statuses</option>
+              <option value="Not Started">Not Started</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Ready for Final Pay">Ready for Final Pay</option>
+              <option value="Closed">Closed</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="departmentFilter">Filter by department</label>
+            <select class="editable" id="departmentFilter">
+              <option value="All">All departments</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Empty / no-results states -->
+        <div class="empty-state" id="emptyState" hidden>
+          <p class="empty-title">No employees yet</p>
+          <p>Add your first exiting employee using the form, and their clearance checklist will appear here.</p>
+        </div>
+        <div class="empty-state" id="noResultsState" hidden>
+          <p class="empty-title">No employees match your filters</p>
+          <p>Try a different name, status or department.</p>
+        </div>
+
+        <div id="employeeList" class="employee-list"></div>
+      </section>
+    </div>
+
+    <footer class="app-footer">
+      <p>Data is saved automatically in this browser (localStorage). Clearing browser data will remove it.</p>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
